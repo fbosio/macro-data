@@ -1,21 +1,20 @@
-# Macro dashboard
+# Argentina macro data
 
-Single-page app with three connected time-series panels for Argentina:
+Data files and update pipeline for the Argentina macro dashboard:
 
 1. Real GDP, quarter-on-quarter change, seasonally adjusted (%).
 2. Unemployment rate (% of the PEA).
 3. Monthly CPI inflation (%).
 
-Each panel shows observed data from INDEC (through Datos Argentina) and
-the projections published in the BCRA's REM. UI text is in Spanish (es-AR);
-the specification is `../mvp_spec.md`.
+Each series has observed data from INDEC (through Datos Argentina) and
+the projections published in the BCRA's REM. The data is published under
+`https://fedebosio.com/macro-data/data/`. The dashboard front end lives in
+the site repository (`fbosio/fbosio.github.io`); this repository only
+holds the data, the pipeline that writes it and the manual overrides.
 
 ## Layout
 
 ```
-index.html        single page
-css/              styles
-js/               browser modules (no build step)
 data/             JSON written only by the pipeline
 manual/           hand-entered values, read only by the pipeline
 pipeline/         Node scripts run by GitHub Actions
@@ -28,7 +27,7 @@ One JSON file per series in `data/`: `gdp.json`, `unemployment.json` and
 `inflation.json`. A file lists datasets of kind `observed` or
 `projection`; each point has a `t` (first day of the period) and a
 `value`; projection points may also carry `p10`, `p25`, `p75`, `p90` and
-`n`. See specification section 5 for the full format.
+`n`. The files use schema version 2.
 
 ## Local validation
 
@@ -40,8 +39,8 @@ npm test
 ```
 
 Runs the Node test suite: date helpers, schema and consistency checks,
-parsers (including a stored REM XLSX), the end-to-end pipeline against
-stored sources, and the browser data/state/export logic.
+parsers (including a stored REM XLSX), manual-file validation, and the
+end-to-end pipeline against stored sources.
 
 ## Refreshing the data
 
@@ -61,7 +60,8 @@ node pipeline/run.cjs --check-freshness                    # re-check data/, no 
 node pipeline/run.cjs --validate-manual                    # validate manual/
 ```
 
-Exit codes: `0` success, `1` a validation or freshness check failed,
+By default `data/` and `manual/` are resolved relative to the repository
+root. Exit codes: `0` success, `1` a validation or freshness check failed,
 `2` an unexpected error. A failed series keeps its previous data file.
 
 ## GitHub Actions
@@ -74,7 +74,7 @@ Exit codes: `0` success, `1` a validation or freshness check failed,
   retries, parses, validates and writes `data/<series>.json` as an
   artifact. Only files that pass are offered to the publish job.
 - `publish` (`if: always()`): downloads the artifacts that passed and
-  commits/pushes only `macro/data/`. A failed series keeps its previous
+  commits/pushes only `data/`. A failed series keeps its previous
   file. It writes nothing else.
 - `check`: fails the workflow if any series job failed or any published
   file is stale.
@@ -89,16 +89,16 @@ the owner can re-enable with `gh workflow enable macro-pipeline.yml`.
 
 ### Required secret: `PAGES_PUSH_TOKEN`
 
-GitHub Pages publishes this site from branch `main` (root). Commits pushed
-by a workflow with the default `GITHUB_TOKEN` do not trigger a Pages
-build, so the publish job must push with a token stored as a secret:
+GitHub Pages publishes this repository from branch `main` (root). Commits
+pushed by a workflow with the default `GITHUB_TOKEN` do not trigger a
+Pages build, so the publish job must push with a token stored as a secret:
 
 1. Create a fine-grained PAT with **Contents: Read and write** on this
    repository (or a classic PAT with `repo` scope).
 2. Store it as a repository secret:
 
    ```sh
-   gh secret set PAGES_PUSH_TOKEN
+   gh secret set PAGES_PUSH_TOKEN -R fbosio/macro-data
    ```
 
 If the secret is absent the job prints a warning and falls back to
@@ -106,7 +106,7 @@ If the secret is absent the job prints a warning and falls back to
 
 ### `macro-validate-manual.yml`
 
-Runs on pull requests touching `macro/manual/**`. It validates the manual
+Runs on pull requests touching `manual/**`. It validates the manual
 files and runs the test suite, failing the pull request when a file is
 invalid.
 
@@ -143,7 +143,7 @@ the pipeline rewrites after validation.
    }
    ```
 
-3. `cd macro && node pipeline/run.cjs --validate-manual` (must report success).
+3. `node pipeline/run.cjs --validate-manual` (must report success).
 4. Commit only that file, push the branch and open a pull request.
 5. The validation workflow checks the file; the owner reviews and merges.
 6. Run the pipeline in dry-run, then normally
@@ -172,13 +172,13 @@ information there.
 
 ## Publishing
 
-Pages publishes from branch `main` at the repository root. This folder is
-served at `/macro/`. The publish job only writes `macro/data/`; the
-interface and the pipeline are changed through pull requests.
+GitHub Pages publishes this repository from branch `main` at the root.
+Data files are served under `/macro-data/data/`, for example
+`https://fedebosio.com/macro-data/data/gdp.json`. The publish job only
+writes `data/`; the pipeline is changed through pull requests.
 
 ## Status
 
-Phases 1-4 (validation, pipeline, interface, workflows) are implemented.
-The uPlot rendering checks listed in specification section 12 are still
-manual browser checks: hatch pattern, dashed connector, linked zoom,
-es-AR labels, touch zoom, tooltip accessibility and projector mode.
+The pipeline, data files and workflows are active. The dashboard front
+end, including its uPlot rendering checks, lives in
+`fbosio/fbosio.github.io`.
