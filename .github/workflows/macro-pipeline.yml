@@ -33,9 +33,6 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: macro
     outputs:
       matrix: ${{ steps.matrix.outputs.value }}
     steps:
@@ -44,7 +41,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: macro/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Install and test
         run: |
           npm ci
@@ -66,16 +63,13 @@ jobs:
       fail-fast: false
       matrix:
         series: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    defaults:
-      run:
-        working-directory: macro
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: macro/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Install
         run: npm ci
       - name: Download, parse, validate and write
@@ -110,7 +104,7 @@ jobs:
         continue-on-error: true
         with:
           pattern: macro-data-*
-          path: macro/data
+          path: data
           merge-multiple: true
       - name: Commit and push data
         env:
@@ -123,7 +117,7 @@ jobs:
           fi
           git config user.name "macro-pipeline"
           git config user.email "macro-pipeline@users.noreply.github.com"
-          git add macro/data
+          git add data
           if git diff --cached --quiet; then
             echo "No data changes."
           else
@@ -135,9 +129,6 @@ jobs:
     needs: [series, publish]
     if: always()
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: macro
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -146,7 +137,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: macro/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Install
         run: npm ci
       - name: Fail if a series job failed
