@@ -4,7 +4,7 @@
   "label": "Tasa de desocupación",
   "unit": "% de la PEA",
   "freq": "Q",
-  "updated": "2026-12-26T13:15:16.876Z",
+  "updated": "2026-12-27T13:27:33.870Z",
   "datasets": [
     {
       "kind": "observed",
